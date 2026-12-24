@@ -93,11 +93,15 @@ class Urgency(BaseModel):
     @computed_field
     @property
     def fix(self) -> Fix:
-        if self.tag == "safety_urgent":
-            return "Park as soon as it is safe and arrange a tow for inspection and repair."
-        if self.tag == "soon":
-            return "Keep driving and come in at the scheduled slot."
-        return "Refer to a Tesla Care representative."
+        return fix_for(self.tag)
+
+
+def fix_for(tag: Tag) -> Fix:
+    if tag == "safety_urgent":
+        return "Park as soon as it is safe and arrange a tow for inspection and repair."
+    if tag == "soon":
+        return "Keep driving and come in at the scheduled slot."
+    return "Refer to a Tesla Care representative."
 
 
 def classify_csv(path: Path):

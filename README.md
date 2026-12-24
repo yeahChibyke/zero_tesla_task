@@ -21,6 +21,40 @@ python3 tag_messages.py
 
 [tag_messages.py](tag_messages.py) writes all 300 rows to [result/tagged_messages.csv](result/tagged_messages.csv) in the original order. Each row contains the message ID, vehicle alert code, original message text, assigned tag and fix path.
 
+## OpenRouter integration
+
+[openrouter_client.py](openrouter_client.py) sent all 300 overnight messages to [OpenRouter’s free router](https://openrouter.ai/openrouter/free) in 15 batches of 20. Four free models handled the requests. Each received a temporary row index, vehicle alert code, subject and message text. The client excluded the hand-check labels and customer and vehicle identifiers from the input fields.
+
+The models predicted one urgency tag per message. The client validated the tags and row indexes, applied the local safety rules and assigned each final tag its fixed response.
+
+### Results for the 16 November 2026 batch
+
+| Tag | Local rules alone | OpenRouter prediction | After local safety checks |
+| --- | ---: | ---: | ---: |
+| `safety_urgent` | 105 | 85 | 105 |
+| `soon` | 163 | 118 | 98 |
+| `routine` | 32 | 97 | 97 |
+| **Total** | **300** | **300** | **300** |
+
+The safety checks changed **22 predictions**. They restored 21 messages from `soon` to `safety_urgent` because the local rules had flagged them. One prediction changed from `safety_urgent` to `soon` because its code was outside the six urgent codes and only `NONE` permits escalation from the message text.
+
+Compare the files by message ID.
+
+- [result/tagged_messages.csv](result/tagged_messages.csv) contains the original local classifications.
+- `result/openrouter_predictions.csv` records each model’s name and raw tag before local checks.
+- `result/openrouter_tagged_messages.csv` contains the message ID, alert code, original text, final tag and fix path.
+
+### Run the OpenRouter client
+
+Set `OPENROUTER_KEY` in your shell or add `OPENROUTER_KEY=your_key_here` to the project’s ignored `.env` file. From the project directory, run
+
+```sh
+python3 -m pip install .
+python3 openrouter_client.py
+```
+
+The client generates both OpenRouter CSVs locally and leaves the original report unchanged. Git ignores the two generated files. Rerunning the command reuses validated batches in `.openrouter-cache/`, so you can resume an interrupted run. For fresh predictions, rename that directory before running again. The free router may select different models, so results can vary.
+
 ## How the model decides
 
 **Six codes always trigger `safety_urgent`.** They are `ABS_w002`, `EPAS_w202`, `BRK_w003`, `BRK_a001`, `ESP_w003` and `EPAS_a191`. The model ignores capitalization and surrounding spaces. A blank code fails validation.
