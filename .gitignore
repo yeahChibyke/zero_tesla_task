@@ -1,6 +1,8 @@
 *.[cC][sS][vV]
 !/doc/Overnight Fault Message Batch (16 November 2026).csv
 !/result/tagged_messages.csv
+!/result/openrouter_predictions.csv
+!/result/openrouter_tagged_messages.csv
 __pycache__/
 *.egg-info/
 .venv/

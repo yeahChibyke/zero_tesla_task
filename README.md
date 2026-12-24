@@ -41,8 +41,8 @@ The safety checks changed **22 predictions**. They restored 21 messages from `so
 Compare the files by message ID.
 
 - [result/tagged_messages.csv](result/tagged_messages.csv) contains the original local classifications.
-- `result/openrouter_predictions.csv` records each model’s name and raw tag before local checks.
-- `result/openrouter_tagged_messages.csv` contains the message ID, alert code, original text, final tag and fix path.
+- [result/openrouter_predictions.csv](result/openrouter_predictions.csv) records each model’s name and raw tag before local checks.
+- [result/openrouter_tagged_messages.csv](result/openrouter_tagged_messages.csv) contains the message ID, alert code, original text, final tag and fix path.
 
 ### Run the OpenRouter client
 
@@ -53,7 +53,7 @@ python3 -m pip install .
 python3 openrouter_client.py
 ```
 
-The client generates both OpenRouter CSVs locally and leaves the original report unchanged. Git ignores the two generated files. Rerunning the command reuses validated batches in `.openrouter-cache/`, so you can resume an interrupted run. For fresh predictions, rename that directory before running again. The free router may select different models, so results can vary.
+Both OpenRouter CSVs are included in the repository. Running the client overwrites your local copies and leaves the original rules report unchanged. Rerunning the command reuses validated batches in `.openrouter-cache/`, so you can resume an interrupted run. For fresh predictions, rename that directory before running again. The free router may select different models, so results can vary.
 
 ## How the model decides
 
