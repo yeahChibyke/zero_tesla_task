@@ -16,10 +16,10 @@ With Python 3.10 or later, run these commands from the project directory.
 
 ```sh
 python3 -m pip install .
-python3 -m urgency "doc/Overnight Fault Message Batch (16 November 2026).csv" > decisions.csv
+python3 tag_messages.py
 ```
 
-Open `decisions.csv` to see each message’s `message_id`, `tag` and `fix` in the original row order. Use `message_id` to look up the corresponding report in the source CSV.
+[tag_messages.py](tag_messages.py) writes all 300 rows to [result/tagged_messages.csv](result/tagged_messages.csv) in the original order. Each row contains the message ID, vehicle alert code, original message text, assigned tag and fix path.
 
 ## How the model decides
 
@@ -70,6 +70,31 @@ What do these rules need to enforce:
   - `soon` tags have far lower urgency than `safety_urgent` messages. They mean the drivers should keep driving and come in at the slot time
   - `routine` tags have the lowest urgency. These are issues that can be handled by a Tesla care rep.
 - These are the rules the Pydantic model should enforce and these are the only allowed tags and fix paths
+```
+
+</details>
+
+## Overnight tagging task
+
+<details>
+<summary>Read the prompt used to generate the tagged CSV</summary>
+
+```text
+I need you to build and run a script that tags all messages in the overnight fault file based strictly on the following message tags and specified rules:
+
+- Messages with the following alert codes should be assigned a `safety_urgent` tag: `ABS_w002`, `EPAS_w202`, `BRK_w003`, `BRK_a001`, `ESP_w003`, `EPAS_a191`
+- Messages without these alert codes whould be assigned a `soon`  or `routine` tag
+- A good number of the messages in that file have a `NONE` alert code, but they are actually demand urgent attention
+- The rule should enfore for these particular messages the following rule:
+  - For the case of messages that carry a `NONE` alert but indeed hide a genuine message, the rule should confirm that indeed this is a `NONE`message,  look for certain keywords (included but not limited to: "brakes", "pedal", "ABS", "steering", etc), pay no attention to tone of these messages,  identify if there are any specific factors in the message (some `NONE` messages mention steering issues arising when speed changes, others mention issues arising when the owner gets to a traffic sign, and a few others also mention noticing brake issues they think are minor, but have been happening for an extended period of time like say overnight). These should create a threshold that the `NONE` alert messages should reach to either be assigned a `safety_urgent`, `routine` or `soon` tag.
+- The fixes:
+  - `safety_urgent` messages have the highest urgency. The drivers should park as soon as it is safe and arrange a tow so the car is brought in for checks and fixes
+  - `soon` tags have far lower urgency than `safety_urgent` messages. They mean the drivers should keep driving and come in at the slot time
+  - `routine` tags have the lowest urgency. These are issues that can be handled by a Tesla care rep.
+
+
+Create a folder in the repo and name it /result, then save the results of the run in an aptly named file called tagged_messages.csv and place it in the /result folder.
+I want the following columns in the resulting file: message id, vehicle alert code, message text, message tag, fix path
 ```
 
 </details>
