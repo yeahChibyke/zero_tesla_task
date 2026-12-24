@@ -47,3 +47,29 @@ Run `python3 -m unittest -v` to check the rules against example messages and the
 Of the 105 urgent messages, 64 matched a listed code and 41 had `NONE`. The model caught all 60 hand-checked safety faults, including 37 with `NONE`. The other four urgent `NONE` reports were unchecked and need review.
 
 The rules can miss unfamiliar wording. A code outside the six listed codes and `NONE` also prevents escalation, even if the driver describes a serious symptom. Review reports before sending driving instructions. A `soon` tag alone cannot establish that a vehicle is safe to drive.
+
+## Original rules prompt and CSV
+
+Claude Code left the CSV out of the initial commit. The project owner asked to include it so anyone could run the rules on the same 300 messages.
+
+<details>
+<summary>Read the original rules prompt</summary>
+
+```text
+For the .CSV file in the doc/ folder, I need you to build my urgency rules as a Pydantic model.
+
+What do these rules need to enforce:
+
+- Messages with the following alert codes should be assigned a `safety_urgent` tag: `ABS_w002`, `EPAS_w202`, `BRK_w003`, `BRK_a001`, `ESP_w003`, `EPAS_a191`
+- Messages without these alert codes whould be assigned a `soon`  or `routine` tag
+- A good number of the messages in that file have a `NONE` alert code, but they are actually demand urgent attention
+- The rule should enfore for these particular messages the following rule:
+  - For the case of messages that carry a `NONE` alert but indeed hide a genuine message, the rule should confirm that indeed this is a `NONE`message,  look for certain keywords (included but not limited to: "brakes", "pedal", "ABS", "steering", etc), pay no attention to tone of these messages,  identify if there are any specific factors in the message (some `NONE` messages mention steering issues arising when speed changes, others mention issues arising when the owner gets to a traffic sign, and a few others also mention noticing brake issues they think are minor, but have been happening for an extended period of time like say overnight). These should create a threshold that the `NONE` alert messages should reach to either be assigned a `safety_urgent`, `routine` or `soon` tag.
+- The fixes:
+  - `safety_urgent` messages have the highest urgency. The drivers should park as soon as it is safe and arrange a tow so the car is brought in for checks and fixes
+  - `soon` tags have far lower urgency than `safety_urgent` messages. They mean the drivers should keep driving and come in at the slot time
+  - `routine` tags have the lowest urgency. These are issues that can be handled by a Tesla care rep.
+- These are the rules the Pydantic model should enforce and these are the only allowed tags and fix paths
+```
+
+</details>
