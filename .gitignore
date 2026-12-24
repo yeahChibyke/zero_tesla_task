@@ -1,5 +1,5 @@
 *.[cC][sS][vV]
-doc/
+!/doc/Overnight Fault Message Batch (16 November 2026).csv
 __pycache__/
 *.egg-info/
 .venv/

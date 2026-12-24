@@ -1,44 +1,49 @@
-# Service message urgency
+# Tesla overnight fault triage
 
-A deterministic Pydantic v2 model for routing vehicle service messages. Use it for human-reviewed triage. A lower tag cannot establish that a vehicle is safe to drive. Review the original report and vehicle warnings before sending driving instructions. The rules can miss unfamiliar phrasing or misread negation and unrelated symptoms.
+The [16 November 2026 batch](doc/Overnight%20Fault%20Message%20Batch%20%2816%20November%202026%29.csv) contains 300 service messages. In 140 of them, the vehicle alert code is `NONE`. One driver says there’s no rush, then describes a brake pedal that sinks on an off-ramp. The [Pydantic model](urgency.py) flags that message as `safety_urgent` because of the sinking pedal.
 
-## Run locally
+Each message gets one tag and one fixed response. Callers cannot override either field.
 
-Use Python 3.10 or newer. Put a private CSV in `doc/` and run from the repository root.
+| Tag | Response | Messages |
+| --- | --- | ---: |
+| `safety_urgent` | Park as soon as it is safe and arrange a tow for inspection and repair. | 105 |
+| `soon` | Keep driving and come in at the scheduled slot. | 163 |
+| `routine` | Refer to a Tesla Care representative. | 32 |
+
+## Run the batch
+
+With Python 3.10 or later, run these commands from the project directory.
 
 ```sh
-python -m pip install .
-python -m unittest -v
-python -m urgency "doc/batch.csv" > decisions.csv
+python3 -m pip install .
+python3 -m urgency "doc/Overnight Fault Message Batch (16 November 2026).csv" > decisions.csv
 ```
 
-The input requires `message_id`, `vehicle_alert_code`, `message_subject` and `message_text`. The reader ignores other columns, including manual annotations. Output contains only `message_id`, `tag` and `fix`. CSV files are excluded from Git. The local regression test skips when the private batch is absent.
+Open `decisions.csv` to see each message’s `message_id`, `tag` and `fix` in the original row order. Use `message_id` to look up the corresponding report in the source CSV.
 
-```python
-from urgency import Urgency
+## How the model decides
 
-message = Urgency(vehicle_alert_code="NONE", message_text="Steering feels odd at speed.")
-assert message.tag == "safety_urgent"
-print(message.fix)
-```
+**Six codes always trigger `safety_urgent`.** They are `ABS_w002`, `EPAS_w202`, `BRK_w003`, `BRK_a001`, `ESP_w003` and `EPAS_a191`. The model ignores capitalization and surrounding spaces. A blank code fails validation.
 
-The model is frozen. It rejects blank codes, blank bodies and extra inputs, including attempted tag or fix overrides. Both outputs are computed during serialization.
+**Only `NONE` triggers safety scoring.** The model checks the subject and body for symptoms. A strong symptom scores 3 immediately. A vague change scores 2 and gains one point if the message also mentions driving conditions, duration or recurrence. Tone and repeated keywords add no points.
 
-## Policy
+| Example with `NONE` | Score | Tag |
+| --- | ---: | --- |
+| “I need help with my app login.” | 0 | `routine` |
+| “The wiper grinds every morning.” | 0 | `soon` |
+| “Please check the brakes.” | 1 | `soon` |
+| “The steering feels odd.” | 2 | `soon` |
+| “The steering feels odd when I change speed.” | 2 + 1 | `safety_urgent` |
+| “A minor brake issue started overnight.” | 2 + 1 | `safety_urgent` |
+| “The car grinds when I stop at traffic lights.” | 3 | `safety_urgent` |
+| “No rush, but the pedal sinks.” | 3 | `safety_urgent` |
 
-| Tag | Assigned path |
-| --- | --- |
-| safety_urgent | Park as soon as safe and arrange a tow for inspection and repair |
-| soon | Keep driving and attend the scheduled slot |
-| routine | Refer to a Tesla Care representative |
+**A score of 0 or any other alert code uses the standard service rules.** Account, app, phone key, range and similar support questions go to `routine` unless the text also matches a hardware or malfunction keyword. Everything else goes to `soon`.
 
-Codes are trimmed and compared case-insensitively. ABS_w002, EPAS_w202, BRK_w003, BRK_a001, ESP_w003 and EPAS_a191 always trigger safety_urgent. Only an explicit NONE enables text escalation. Other codes stay in the two lower tiers even if the text describes a serious fault. Review such conflicts manually.
+## Verify the results
 
-For NONE, the highest matching score across subject and body wins. Tone and repeated keywords add no points.
+Run `python3 -m unittest -v` to check the rules against example messages and the batch’s hand-checked safety faults. The classifier never reads the hand-check columns when assigning tags.
 
-- **3** triggers safety_urgent. Strong evidence includes a sinking pedal, heavy steering, directional pulling or grinding at a stop.
-- **2** indicates a less specific change involving a safety system. Speed, stopping, duration or recurrence adds one point. For example, “brakes feel different” scores 2 and “brakes feel different since yesterday” scores 3.
-- **1** indicates a system mention alone. Scores 1 and 2 route to soon.
-- **0** uses the standard lower-tier rule.
+Of the 105 urgent messages, 64 matched a listed code and 41 had `NONE`. The model caught all 60 hand-checked safety faults, including 37 with `NONE`. The other four urgent `NONE` reports were unchecked and need review.
 
-The lower-tier default is soon. Support topics such as account access, app login, phone keys and range questions route to routine unless a hardware or malfunction keyword also matches. These thresholds and support categories are heuristic choices. The hand checks cover positive examples only, so passing them does not measure false positives.
+The rules can miss unfamiliar wording. A code outside the six listed codes and `NONE` also prevents escalation, even if the driver describes a serious symptom. Review reports before sending driving instructions. A `soon` tag alone cannot establish that a vehicle is safe to drive.
