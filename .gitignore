@@ -14,3 +14,6 @@ dist/
 .env.*
 *.env
 .openrouter-cache/
+!/doc/Open Service Slots, Week of 16-21 November 2026.csv
+!/bookings/booking_slots.csv
+!/match_and_miss/match_and_miss.csv

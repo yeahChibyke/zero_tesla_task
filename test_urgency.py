@@ -59,7 +59,7 @@ class TestUrgency(unittest.TestCase):
             self.assertEqual(set(rows[0]), {"message_id", "tag", "fix"})
 
     def test_local_hand_checks(self):
-        files = list(Path("doc").glob("*.csv"))
+        files = list(Path("doc").glob("Overnight Fault Message Batch*.csv"))
         if not files:
             self.skipTest("Private batch unavailable")
         for path in files:

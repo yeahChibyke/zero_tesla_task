@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 from dotenv import dotenv_values
 from pydantic import TypeAdapter, ValidationError
 
+from booking_tool import build_bookings
 from tag_messages import HEADER, ROOT, SOURCE
 from urgency import SAFETY_CODES, Tag, Urgency, fix_for
 
@@ -116,6 +117,7 @@ def main():
         writer.writerow(HEADER)
         writer.writerows(results)
     print(f"Wrote {OUTPUT.name} with {changes} local safety overrides")
+    build_bookings()
 
 
 if __name__ == "__main__":

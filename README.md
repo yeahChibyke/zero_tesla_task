@@ -132,3 +132,14 @@ I want the following columns in the resulting file: message id, vehicle alert co
 ```
 
 </details>
+
+## Booking the 16–21 November service week
+
+Run `python3 booking_tool.py` to rebuild both reports from the saved OpenRouter results and the two CSVs in `doc/`. No API key is needed for this step. Running `python3 openrouter_client.py` also rebuilds the reports after tagging.
+
+- [Booking schedule](bookings/booking_slots.csv) lists the assigned date, time, duration, resource, technician and reason for each of the 300 messages.
+- [Safety audit](match_and_miss/match_and_miss.csv) compares each of the 60 hand-checked messages with both the raw OpenRouter prediction and the final tag. Filter `raw_result` or `final_result` by `miss` to find missed IDs. The raw predictions caught 44 of 60 (73.33%). The final tags caught 60 of 60 (100%). All checked examples are safety faults, so these percentages measure safety recall on that subset. The other 240 messages have no verified label.
+
+The client uses the model’s final tag to create a local booking request for each message. Each request calls the booking tool once. The tool rebuilds the schedule in priority order, then by arrival time and message ID. A new safety request takes precedence over lower tiers when the schedule is rebuilt. Safety inspections take the earliest open workshop bays, with 24 on Monday, 34 on Tuesday, 42 on Wednesday and 5 on Thursday. Other work can use different resources while safety cases wait for a bay.
+
+The slot file has no center or fault mapping. The tool treats it as one shared calendar and records the requested center without claiming a location match. The routing rules in [booking_tool.py](booking_tool.py) keep workshop faults in bays, allow vans for wipers and charge ports, and route account questions to callbacks. Software issues can use remote diagnostics or a workshop inspection. The tool reserves enough compatible slots for less flexible requests and treats simultaneous options at REMOTE-DESK as one resource. It stops if it cannot place a request. The CSV is a proposed schedule and does not create external appointments.
