@@ -33,7 +33,7 @@ For zero or other codes, choose routine for care rep questions like app login,
 account or range queries, and soon for physical faults or scheduled service."""
 
 
-def classify(batch, key):
+def classify(batch, key, *, timeout=120):
     reports = {str(i): msg.model_dump(include=set(Urgency.model_fields))
                for i, msg in enumerate(batch)}
     schema = {"type": "object", "additionalProperties": False,
@@ -48,7 +48,7 @@ def classify(batch, key):
     }
     req = Request(URL, data=json.dumps(payload).encode(), headers={
         "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-    with urlopen(req, timeout=120) as response:
+    with urlopen(req, timeout=timeout) as response:
         data = json.load(response)
     content = data["choices"][0]["message"]["content"].strip()
     tags = TAGS.validate_json(content.removeprefix("```json").removesuffix("```"))

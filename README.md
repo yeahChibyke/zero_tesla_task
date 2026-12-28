@@ -10,6 +10,82 @@ Each message gets one tag and one fixed response. Callers cannot override either
 | `soon` | Keep driving and come in at the scheduled slot. | 163 |
 | `routine` | Refer to a Tesla Care representative. | 32 |
 
+## Streamlit service desk
+
+From the repository root, run the following commands with Python 3.12.
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+streamlit run app.py --server.address 127.0.0.1
+```
+
+Open [the service desk](http://127.0.0.1:8501). [app.py](app.py) joins the overnight messages with the validated OpenRouter tags and booking export by message ID. The counters include attended reports. Each urgency queue shows the oldest arrivals first. Open a card for the full report, or search an exact ID such as `MSG-10002` across both queues. Checking **Attended** moves the message into the second queue without releasing its slot. Uncheck it there to restore it.
+
+Select **New message** to paste a report and optionally give an alert code. The client sends the text and code to OpenRouter using `OPENROUTER_KEY` from the environment or local `.env`. Omit personal information. If the model is unavailable or returns an invalid response, the app labels the result as local rules. Pydantic validates the input and allowed tags. For new reports the app prioritizes brake and steering complaints even when the wording is mild. Review classifications before sending driving advice.
+
+[service_queue.py](service_queue.py) keeps new messages and attendance in the ignored SQLite database `.service-desk/queue.sqlite3`. New bookings are **provisional**. The supplied calendar only covers 16–21 November 2026. The planner repeats its weekday timetable for the next seven days using server local time and the Monday template for Sunday. It skips the archived dates. No external booking system is connected. Slot IDs beginning with `PLAN-` identify the projected inventory. Safety cases take the earliest available bay, moving lower priorities back as needed. Attended and started slots stay fixed. If no bay remains today, the app flags safety overflow for immediate review.
+
+Use **Booking status** to filter safety overflow and pushed-back messages. The original CSV has no change log. Historical safety overflow means booked after the first service day. A historical delay is an estimate against a first-come, first-served schedule using the same resource constraints. For live delays the app retains the actual previous slot.
+
+### Streamlit acceptance tests
+
+The screenshots document a manual test of **New message**. Three reports came from the 18-row file [Acceptance Test Messages for the Morning Queue Page.csv](doc/Acceptance%20Test%20Messages%20for%20the%20Morning%20Queue%20Page.csv). The [three test cases](doc/streamlit/acceptance_examples.csv) are in submission order, with customer and vehicle identifiers omitted.
+
+The app assigns a new ID to each submission. The table matches each saved queue entry to its source by exact message text and alert code.
+
+| Test case | Source ID | Alert code | New queue ID | Observed tag | Queue position |
+| --- | --- | --- | --- | --- | --- |
+| Calm brake report | `MSG-10309` | `NONE` | `MSG-10301` | `safety_urgent` | 106 of 106 |
+| Loud wiper complaint | `MSG-10301` | `WIP_w001` | `MSG-10302` | `soon` | 99 of 99 |
+| Freezing touchscreen | `MSG-10305` | `UI_a004` | `MSG-10303` | `routine` | 98 of 98 |
+
+All three safety decisions matched the hand checks. The source labels only distinguish safety faults from other reports. The `soon` and `routine` tags are the app’s observed results.
+
+To repeat the test, start with the 300-message queue. Select **New message**, paste the first example’s `message_text`, enter its `vehicle_alert_code`, and select **Tag and book**. Repeat for the other two rows. Check that each new card appears last in its urgency queue, the processed and booked counts each increase by one, and each booking has a distinct slot ID. IDs and appointment times can vary with the saved queue and available slots.
+
+#### Screenshots
+
+**Default queue.** All 300 overnight messages have bookings. The three columns show 105 `safety_urgent`, 98 `soon` and 97 `routine` messages, oldest first.
+
+![Default Streamlit dashboard showing all three queues, search, filters and attendance controls](doc/streamlit/1.png)
+
+**Calm brake report · `safety_urgent`.** Pasting the report identified as `MSG-10309` created a new entry, `MSG-10301`. The driver described extra pedal travel and grinding when stopping. Despite the calm wording, the app placed it last on page 18 of Safety urgent and assigned same-day provisional slot `PLAN-20261228-SLOT-0017`.
+
+![MSG-10301 at the bottom of Safety urgent with 301 messages booked and 106 safety cases](doc/streamlit/2.png)
+
+**Loud wiper complaint · `soon`.** The driver reported that the wipers smeared the windshield in heavy rain. The app assigned `MSG-10302` and provisional slot `PLAN-20261228-SLOT-0019`. This capture from the saved queue shows the new card below `MSG-10293`, last on page 17 of Soon.
+
+![MSG-10302 in position 99 of 99 in the Soon queue](doc/streamlit/wiper.png)
+
+**Touchscreen complaint · `routine`.** The driver reported repeated freezes and restarts affecting music and navigation. The app added `MSG-10303` below `MSG-10290`, last on page 17 of Routine. After the three submissions, the dashboard shows 303 bookings across 106 safety urgent, 99 soon and 98 routine messages.
+
+![MSG-10303 in position 98 of 98 in the Routine queue](doc/streamlit/3.png)
+
+The confirmation shows the Tesla Care referral and provisional slot `PLAN-20261228-SLOT-0020` at 13:00 on 28 December 2026.
+
+![Booking confirmation and Routine queue card for the touchscreen report MSG-10303](doc/streamlit/4.png)
+
+### Original Streamlit UI prompt
+
+Using the Overnight Faulty Messages doc, I need you to build a UI in Streamlit.
+
+Here are the following features and functionality I need:
+
+- There should be different sections for each message urgency level. Messages with the same urgency should be grouped together under separate sections with clickabae functionality for each message that when clicked, opens up the full content of that message with the necessary details
+- Messages should appear in a queue, with oldest first, newest second
+- There should be a paste box where I can paste/type in a new fault message and the page accurately tags and books it live
+- The pasted in message should appear in the appropriate section based on rules for urgency we specified earlier on, and directly below the newest message. this way, older messages get attended to and newer messages join the queue
+- The UI should have a filtering system where only messages of a particular tag can be selected for viewing, a check-box so that messages that have been attended to can be cleared from the queue - and preferably into a second queue of messages that have been attended to, a filter to select by day so as to see all the slot allocations for that day, a filter to see any bookings that were re-slotted (urgent messages that overflowed and non-urgent messages that were pushed back).
+- The page should build on the contents of these two files: bookings/booking_slots.csv and booking_tool.py&#x20;
+- The following fields are very important that they are shown when the page is running: slot days and time, slot_ids, message content, a UI tag that shows if this is a rescheduled slot or not
+- There should also be search functionality such that I paste in a message id (MSG-10xxx) and get necessary details of that message if the message has already been grouped, or a result that says that no message with that id exists
+- The page should run live with OpenRouter
+- Oder the sections safety_urgent, then soon, then routine, and use result/openrouter_tagged_messages.csv for the tags
+- Put a count bar at the top showing total processed, safety_urgent and booked
+- Every live answer has to pass the Pydantic check, no slot_id can be booked twice, and a calm brake or steering message has to come back  safety_urgent with a same day slot, however calm or loud it sounds
+
 ## Run the batch
 
 With Python 3.10 or later, run these commands from the project directory.
