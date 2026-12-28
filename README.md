@@ -143,3 +143,33 @@ Run `python3 booking_tool.py` to rebuild both reports from the saved OpenRouter 
 The client uses the model’s final tag to create a local booking request for each message. Each request calls the booking tool once. The tool rebuilds the schedule in priority order, then by arrival time and message ID. A new safety request takes precedence over lower tiers when the schedule is rebuilt. Safety inspections take the earliest open workshop bays, with 24 on Monday, 34 on Tuesday, 42 on Wednesday and 5 on Thursday. Other work can use different resources while safety cases wait for a bay.
 
 The slot file has no center or fault mapping. The tool treats it as one shared calendar and records the requested center without claiming a location match. The routing rules in [booking_tool.py](booking_tool.py) keep workshop faults in bays, allow vans for wipers and charge ports, and route account questions to callbacks. Software issues can use remote diagnostics or a workshop inspection. The tool reserves enough compatible slots for less flexible requests and treats simultaneous options at REMOTE-DESK as one resource. It stops if it cannot place a request. The CSV is a proposed schedule and does not create external appointments.
+
+### Original booking and match-and-miss prompt
+
+**Booking keywords** — `safety_urgent`, `soon`, `routine`, safety overflow, `slot_type`, `bay_id`, unique `slot_id`.
+
+**Audit keywords** — `message_id`, `hand_checked`, `hand_checked_safety_fault`, safety tags, matches, misses, accuracy.
+
+<details>
+<summary>Read the original prompt for both tasks</summary>
+
+```text
+I want you to use the Overnight Fault Messages and  Open Service Slots docs I have attched to build the booking tool the model calls once for each message.
+
+Here are the rules I need you to absolutely abide by:
+
+- Each message should get its slot by level of urgency; safety_urgent tagged messages should be given higher priority, then soon tagged messages, and finally routine tagged messages.
+- Base it on the slot_type and bay_id rows most especially to confirm the day for a slot
+- If more safety faults arrive more than a particular day can account, push the non-safety bookings back so that the safety overflow gets the vacated slots, either that day or the next(and so on)
+- There are different slot types, so ensure that each message matches the particular and not putting any message into any slot
+- Each message gets its own slot to ensure undivided attention of the engineer on the fault, no two messages should share a single sot to ensure slot_ids remain unique
+
+
+Create an aptly named folder in the repo called bookings/ and output the results of the booking tool run into a .csv file in the bookings/ folder that you will name booking_slots.csv.
+
+Ensure to compare the safety_tags against the hand-checked messages in the Overnight Fault Messages doc to guarantee accuracy.
+
+Ensure to list all hand-checked messages that match the tag and which message_ids were missed. This match and miss list is a different result that should be saved in separate file. Create a match_and_miss/ folder and in that folder, create a match_and_miss.csv file and save the results of the matching. I want it to be properly and well detailed with accuracy, detailing the matches and misses.
+```
+
+</details>
