@@ -29,6 +29,21 @@ Select **New message** to paste a report and optionally give an alert code. The 
 
 Use **Booking status** to filter safety overflow and pushed-back messages. The original CSV has no change log. Historical safety overflow means booked after the first service day. A historical delay is an estimate against a first-come, first-served schedule using the same resource constraints. For live delays the app retains the actual previous slot.
 
+### Streamlit UI source files
+
+Run the UI from a full checkout so it can read the included CSVs and [Streamlit configuration](.streamlit/config.toml). The [project configuration](pyproject.toml) declares the dependencies and all six Python modules.
+
+| File | Role in the UI |
+| --- | --- |
+| [app.py](app.py) | Renders the queues, search, filters, message details and intake form. |
+| [service_queue.py](service_queue.py) | Joins the saved records, stores attendance and manages live bookings. |
+| [openrouter_client.py](openrouter_client.py) | Requests and validates predictions from OpenRouter. |
+| [urgency.py](urgency.py) | Defines the Pydantic rules, allowed tags and fixed responses. |
+| [booking_tool.py](booking_tool.py) | Matches reports to compatible slots and checks capacity. |
+| [tag_messages.py](tag_messages.py) | Defines the project and input paths shared by the tagging and booking code. |
+
+The dashboard reads the [overnight messages](doc/Overnight%20Fault%20Message%20Batch%20%2816%20November%202026%29.csv), [service slots](doc/Open%20Service%20Slots%2C%20Week%20of%2016-21%20November%202026.csv), [validated tags](result/openrouter_tagged_messages.csv) and [booking schedule](bookings/booking_slots.csv). These files let you open the original 300-message queue without an API key or a previous database. Run `python -m unittest -v` to check the integration, including the [Streamlit interaction tests](test_service_queue.py).
+
 ### Streamlit acceptance tests
 
 The screenshots document a manual test of **New message**. Three reports came from the 18-row file [Acceptance Test Messages for the Morning Queue Page.csv](doc/Acceptance%20Test%20Messages%20for%20the%20Morning%20Queue%20Page.csv). The [three test cases](doc/streamlit/acceptance_examples.csv) are in submission order, with customer and vehicle identifiers omitted.
