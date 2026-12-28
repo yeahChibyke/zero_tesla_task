@@ -146,14 +146,6 @@ The slot file has no center or fault mapping. The tool treats it as one shared c
 
 ### Original booking and match-and-miss prompt
 
-**Booking keywords** — `safety_urgent`, `soon`, `routine`, safety overflow, `slot_type`, `bay_id`, unique `slot_id`.
-
-**Audit keywords** — `message_id`, `hand_checked`, `hand_checked_safety_fault`, safety tags, matches, misses, accuracy.
-
-<details>
-<summary>Read the original prompt for both tasks</summary>
-
-```text
 I want you to use the Overnight Fault Messages and  Open Service Slots docs I have attched to build the booking tool the model calls once for each message.
 
 Here are the rules I need you to absolutely abide by:
@@ -170,6 +162,3 @@ Create an aptly named folder in the repo called bookings/ and output the results
 Ensure to compare the safety_tags against the hand-checked messages in the Overnight Fault Messages doc to guarantee accuracy.
 
 Ensure to list all hand-checked messages that match the tag and which message_ids were missed. This match and miss list is a different result that should be saved in separate file. Create a match_and_miss/ folder and in that folder, create a match_and_miss.csv file and save the results of the matching. I want it to be properly and well detailed with accuracy, detailing the matches and misses.
-```
-
-</details>
