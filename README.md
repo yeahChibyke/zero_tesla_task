@@ -10,6 +10,13 @@ Each message gets one tag and one fixed response. Callers cannot override either
 | `soon` | Keep driving and come in at the scheduled slot. | 163 |
 | `routine` | Refer to a Tesla Care representative. | 32 |
 
+## Project presentation
+
+The 10-slide presentation follows a brake complaint through urgency tagging, safety checks and booking. It also shows the Streamlit queue in action and summarizes the test results.
+
+- [View the final presentation (PDF)](presentations/Tesla-Service-Desk-Final.pdf)
+- [Download the editable PowerPoint (PPTX)](presentations/Tesla-Service-Desk-Final.pptx)
+
 ## Streamlit service desk
 
 From the repository root, run the following commands with Python 3.12.

@@ -19,4 +19,9 @@ dist/
 !/match_and_miss/match_and_miss.csv
 .service-desk/
 !/doc/streamlit/acceptance_examples.csv
+
+# Keep presentation drafts and review images local.
+/presentations/*
+!/presentations/Tesla-Service-Desk-Final.pdf
+!/presentations/Tesla-Service-Desk-Final.pptx
 !/doc/Acceptance Test Messages for the Morning Queue Page.csv
